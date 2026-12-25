@@ -15,7 +15,7 @@
 | 方法 | SQL（SQLite）口径检查与分组汇总 → Python 统计检验与置信区间 → 分场景探索（多重比较校正）→ 成本上限换算 |
 | 核心结论 | 转化率 **2.555% vs 1.785%**，绝对提升 **+0.769pp**（95% CI 0.60–0.94pp），相对提升 43.09%，p = 1.7×10⁻¹³ |
 | 业务落点 | 每 1,000 名用户多 **7.7 次**转化（保守 6.0 次），可覆盖的额外投放成本约为 **7.7 × M 元**（M 为单次增量转化的贡献利润） |
-| 体现能力 | SQL 数据质量校验与分组汇总、指标口径定义、A/B 实验统计推断、不确定性量化、切片与多重比较、业务决策转化、可视化表达 |
+| 体现能力 | SQL 数据质量校验、分组汇总与窗口函数（CTE / RANK / NTILE / 累计求和）、指标口径定义、A/B 实验统计推断、不确定性量化、切片与多重比较、业务决策转化、可视化表达 |
 
 ## 核心结果
 
@@ -54,6 +54,8 @@ FROM marketing_ab
 GROUP BY "test group";
 ```
 
+完整查询集见 [sql/queries.sql](sql/queries.sql)：Q1–Q2 对应上面的口径检查与分组汇总；Q3–Q7 用 CTE 与窗口函数（`RANK`、`ROW_NUMBER`、`NTILE`、累计 `SUM() OVER`）实现星期、小时、曝光段切片对比和曝光十分位集中度分析，与 Notebook 第 3 节同口径。运行 `python sql/run_queries.py` 可一次执行全部查询并把结果打印到终端。
+
 ### 2. 总体差异：Z 检验 + 置信区间
 
 - 零假设：两组总体转化率相同；备择假设：不同；显著性水平 α = 0.05，双侧检验。
@@ -89,6 +91,8 @@ GROUP BY "test group";
 
 ```text
 ads-ab-test.ipynb      完整分析：SQL 口径检查 → Python 统计检验与切片 → 图表
+sql/queries.sql        SQL 查询集：口径检查、分组汇总、切片与曝光集中度（CTE + 窗口函数）
+sql/run_queries.py     在内存 SQLite 中执行 queries.sql 并打印结果
 conversion-effect.png  README 主图（Notebook 自动生成）
 requirements.txt       运行依赖
 ```
@@ -100,6 +104,12 @@ requirements.txt       运行依赖
 ```bash
 python -m pip install -r requirements.txt
 python -m jupyterlab
+```
+
+SQL 查询集可独立运行，结果直接打印到终端：
+
+```bash
+python sql/run_queries.py
 ```
 
 Notebook 通过 KaggleHub 获取数据，首次运行需联网；也可从 Kaggle 手动下载第 1 版的 `marketing_AB.csv` 放到 `data/marketing_AB.csv` 后离线运行。数据说明：每行代表一名用户；数据集只记录二元转化标记，未披露转化价值或详细定义。原始数据见 [Kaggle 数据页](https://www.kaggle.com/datasets/faviovaz/marketing-ab-testing)。
