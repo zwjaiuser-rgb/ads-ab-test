@@ -1,6 +1,6 @@
 # 广告 A/B 实验：商业广告比公益广告转化率高 43%
 
-> 数据分析 / 经营分析作品集 · Python · SQL（SQLite）· pandas · Matplotlib
+> 数据分析 / 经营分析作品集 · SQL（SQLite）· Python（pandas / Matplotlib）
 
 基于 Kaggle 公开的 **588,101 名用户** A/B 实验数据，比较商业广告（`ad`）与公益广告（`psa`）的转化率差异，并把差异换算成投放团队可直接使用的「每千用户增量转化」与「单次增量转化成本上限」。
 
@@ -12,10 +12,10 @@
 | --- | --- |
 | 业务问题 | 商业广告相对公益广告能多带来多少转化？值不值得为它多付投放成本？ |
 | 数据 | 588,101 名用户，每人一行：实验分组、是否转化、累计曝光次数、曝光最多的星期与小时 |
-| 方法 | SQL 口径检查 → 两比例 Z 检验与 95% 置信区间 → 分场景探索（多重比较校正）→ 成本上限换算 |
+| 方法 | SQL（SQLite）口径检查与分组汇总 → Python 统计检验与置信区间 → 分场景探索（多重比较校正）→ 成本上限换算 |
 | 核心结论 | 转化率 **2.555% vs 1.785%**，绝对提升 **+0.769pp**（95% CI 0.60–0.94pp），相对提升 43.09%，p = 1.7×10⁻¹³ |
 | 业务落点 | 每 1,000 名用户多 **7.7 次**转化（保守 6.0 次），可覆盖的额外投放成本约为 **7.7 × M 元**（M 为单次增量转化的贡献利润） |
-| 体现能力 | 指标口径定义、A/B 实验统计推断、不确定性量化、切片与多重比较、业务决策转化、可视化表达 |
+| 体现能力 | SQL 数据质量校验与分组汇总、指标口径定义、A/B 实验统计推断、不确定性量化、切片与多重比较、业务决策转化、可视化表达 |
 
 ## 核心结果
 
@@ -35,6 +35,24 @@
 - 用 SQLite 校验：588,101 行 = 588,101 个唯一 `user id`，无缺失；`test group` 仅 `ad`/`psa`，`converted` 仅 0/1。
 - 指标定义：用户转化率 = 组内转化人数 ÷ 组内用户数（分母是用户，不是曝光）。
 - 实际分流约为 96:4。SRM 检验需要预设分流比例，公开数据未提供计划比例或分流日志，无法判定样本比例失衡，在结论中明确标注为局限。
+
+> **技术分工**：第 1 步的数据校验与分组汇总用 SQL 完成（Python `sqlite3` 内存库 + `pandas.read_sql_query`）；第 2–4 步的统计检验、切片分析和图表用 Python（pandas / Matplotlib）完成。
+
+核心 SQL（唯一性校验与分组汇总）：
+
+```sql
+SELECT COUNT(*) AS rows,
+       COUNT(DISTINCT "user id") AS unique_users,
+       COUNT(*) - COUNT("user id") AS missing_ids
+FROM marketing_ab;
+
+SELECT "test group" AS variant,
+       COUNT(*) AS users,
+       SUM(converted) AS conversions,
+       AVG(converted) AS cvr
+FROM marketing_ab
+GROUP BY "test group";
+```
 
 ### 2. 总体差异：Z 检验 + 置信区间
 
@@ -70,7 +88,7 @@
 ## 仓库结构
 
 ```text
-ads-ab-test.ipynb      完整分析：口径检查、统计检验、切片探索、图表
+ads-ab-test.ipynb      完整分析：SQL 口径检查 → Python 统计检验与切片 → 图表
 conversion-effect.png  README 主图（Notebook 自动生成）
 requirements.txt       运行依赖
 ```
